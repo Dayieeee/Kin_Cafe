@@ -12,12 +12,22 @@ try {
         exit;
     }
 
-    requirePermission($pdo, 'inventory.manage', true);
+    if (!hasPermission($pdo, 'inventory.manage') && !hasPermission($pdo, 'menu.manage') && !hasPermission($pdo, 'inventory.view')) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'message' => 'Permission denied.']);
+        exit;
+    }
 
     $id = (int) ($_GET['id'] ?? 0);
     if ($id <= 0) {
-        http_response_code(400);
-        echo json_encode(['success' => false, 'message' => 'Invalid ingredient id.']);
+        $stmt = $pdo->query('SELECT id, name, unit, stock_quantity, max_stock, manufacturing_date, expiration_date FROM ingredients WHERE deleted_at IS NULL ORDER BY name ASC');
+        $ingredients = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        echo json_encode([
+            'success' => true,
+            'ingredients' => $ingredients,
+            'count' => count($ingredients),
+            'timestamp' => time(),
+        ]);
         exit;
     }
 

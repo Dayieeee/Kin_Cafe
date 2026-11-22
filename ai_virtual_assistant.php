@@ -300,9 +300,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
                 }
 
                 try {
-                    $stmt = $pdo->prepare("INSERT INTO ingredients (name, unit, stock_quantity, manufacturing_date, expiration_date) VALUES (?, ?, ?, ?, ?)");
-                    $stmt->execute([$name, $unit, $stockQuantity, $manufDate, $expDate]);
-                    $imported++;
+                    $checkStmt = $pdo->prepare('SELECT id, stock_quantity, deleted_at FROM ingredients WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1');
+                    $checkStmt->execute([$name]);
+                    $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if ($existing) {
+                        $existingId = (int) $existing['id'];
+                        $updateStmt = $pdo->prepare('UPDATE ingredients SET unit = ?, stock_quantity = stock_quantity + ?, manufacturing_date = COALESCE(?, manufacturing_date), expiration_date = COALESCE(?, expiration_date), deleted_at = NULL, deleted_by = NULL, updated_at = NOW() WHERE id = ?');
+                        $updateStmt->execute([$unit, $stockQuantity, $manufDate, $expDate, $existingId]);
+                        $imported++;
+                    } else {
+                        $stmt = $pdo->prepare("INSERT INTO ingredients (name, unit, stock_quantity, manufacturing_date, expiration_date) VALUES (?, ?, ?, ?, ?)");
+                        $stmt->execute([$name, $unit, $stockQuantity, $manufDate, $expDate]);
+                        $imported++;
+                    }
                 } catch (Exception $e) {
                     $errors[] = "Line $line: " . $e->getMessage();
                 }
@@ -312,7 +323,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['action'] ?? '') =
 
             if (empty($errors)) {
                 $pdo->commit();
-                $bulkInventoryMessage = "Successfully imported $imported ingredients.";
+                try {
+                    $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('inventory_last_synced_at', UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE setting_value = UNIX_TIMESTAMP()")->execute();
+                } catch (Throwable $e) {}
+                $bulkInventoryMessage = "Successfully imported $imported ingredients. Menu ingredients module synchronized automatically.";
             } else {
                 $pdo->rollBack();
                 $bulkInventoryError = "Import failed. Errors: " . implode('; ', $errors);

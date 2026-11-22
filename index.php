@@ -564,15 +564,14 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .login-card {
-            border-top: 5px solid transparent;
+            border-top: 6px solid transparent;
             transition: border-color 0.25s ease;
         }
 
         .login-card.is-forgot-mode {
-            border-top: 5px solid var(--accent);
-            background: var(--glass);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
+            border-top: 6px solid #e09f3e;
+            background: #ffffff;
+            box-shadow: 0 24px 60px rgba(10, 6, 4, 0.38);
         }
 
         .login-card.is-forgot-mode .login-card-head {
@@ -580,7 +579,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .login-card.is-forgot-mode .login-card-body {
-            padding-top: 34px;
+            padding: 36px 30px 28px;
         }
 
         .forgot-password-panel {
@@ -592,23 +591,23 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             animation: loginRise 360ms ease both;
         }
 
-        /* Kin Cafe Warm Theme - Forgot Password */
+        /* Kin Cafe Warm Theme - Forgot Password Matching STI Reference */
         .fp-badge {
-            width: 58px;
-            height: 58px;
+            width: 62px;
+            height: 62px;
             border-radius: 50%;
-            background: #f5ece2;
-            border: 1px solid rgba(111, 74, 51, 0.16);
+            background: #fbf5ee;
+            border: 1px solid rgba(111, 74, 51, 0.15);
             color: var(--accent);
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 16px;
-            box-shadow: 0 6px 16px rgba(42, 29, 22, 0.08);
+            margin: 0 auto 18px;
+            box-shadow: 0 4px 12px rgba(111, 74, 51, 0.06);
         }
 
         .fp-title {
-            margin: 0 0 6px;
+            margin: 0 0 8px;
             font-family: 'Fraunces', Georgia, serif;
             font-size: 1.85rem;
             font-weight: 700;
@@ -620,7 +619,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .fp-subtitle {
             margin: 0 auto 24px;
             font-size: 0.92rem;
-            color: rgba(42, 29, 22, 0.68);
+            color: #64748b;
             text-align: center;
             line-height: 1.5;
             max-width: 320px;
@@ -656,7 +655,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             left: 14px;
             width: 18px;
             height: 18px;
-            color: rgba(42, 29, 22, 0.45);
+            color: #94a3b8;
             pointer-events: none;
             display: flex;
             align-items: center;
@@ -666,9 +665,9 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .fp-input {
             width: 100%;
             min-height: 52px;
-            border: 1px solid var(--line);
+            border: 1px solid #e2e8f0;
             border-radius: 14px;
-            background: rgba(255, 255, 255, 0.75);
+            background: #f8fafc;
             padding: 0 16px 0 44px;
             font: inherit;
             font-size: 0.98rem;
@@ -680,11 +679,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .fp-input:focus {
             border-color: var(--accent);
             box-shadow: 0 0 0 3px rgba(111, 74, 51, 0.15);
-            background: rgba(255, 255, 255, 0.95);
+            background: #ffffff;
         }
 
         .fp-input::placeholder {
-            color: rgba(42, 29, 22, 0.4);
+            color: #94a3b8;
             letter-spacing: normal;
         }
 
@@ -707,18 +706,18 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             font-size: 1rem;
             font-weight: 700;
             cursor: pointer;
-            margin-top: 18px;
+            margin-top: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: filter 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-            box-shadow: 0 8px 18px rgba(86, 56, 40, 0.22);
+            box-shadow: 0 6px 18px rgba(86, 56, 40, 0.22);
         }
 
         .fp-btn-primary:hover {
             filter: brightness(1.08);
             transform: translateY(-1px);
-            box-shadow: 0 10px 22px rgba(86, 56, 40, 0.32);
+            box-shadow: 0 8px 22px rgba(86, 56, 40, 0.3);
         }
 
         .fp-btn-primary:active {
@@ -726,12 +725,12 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .fp-footer {
-            border-top: 1px solid var(--line);
+            border-top: 1px solid #eef2f6;
             margin-top: 24px;
             padding-top: 18px;
             text-align: center;
-            font-size: 0.9rem;
-            color: rgba(42, 29, 22, 0.65);
+            font-size: 0.92rem;
+            color: #64748b;
         }
 
         .fp-link {

@@ -130,7 +130,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 archiveIngredientIfOutOfStock($pdo, $newIngredientId, $_SESSION['admin'] ?? null);
             }
             logAuditEvent($pdo, 'ingredient_created', 'ingredient', $newIngredientId, ['name' => $name, 'stock_quantity' => $stockQuantity, 'max_stock' => $maxStock, 'unit_cost' => $unitCost]);
-            $_SESSION['inventory_success'] = 'Ingredient added successfully.';
+
+            // Sync timestamp for menu ingredients module
+            try {
+                $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('inventory_last_synced_at', UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE setting_value = UNIX_TIMESTAMP()")->execute();
+            } catch (Throwable $e) {}
+            $_SESSION['inventory_sync_broadcast'] = time();
+
+            $_SESSION['inventory_success'] = 'Ingredient added successfully. Menu ingredients module synchronized.';
             header('Location: inventory.php');
             exit;
         } elseif (isset($_POST['bulk_import_ingredients'])) {
@@ -271,11 +278,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
                 try {
-                    $stmt = $pdo->prepare('INSERT INTO ingredients (name, unit, stock_quantity, manufacturing_date, expiration_date) VALUES (?, ?, ?, ?, ?)');
-                    $stmt->execute([$name, $unit, $stockQuantity, $manufacturingDate ?: null, $expirationDate ?: null]);
-                    $imported++;
-                    if ($stockQuantity <= 0) {
-                        archiveIngredientIfOutOfStock($pdo, (int) $pdo->lastInsertId(), $_SESSION['admin'] ?? null);
+                    // Check if ingredient with this name already exists (case-insensitive)
+                    $checkStmt = $pdo->prepare('SELECT id, stock_quantity, deleted_at FROM ingredients WHERE LOWER(TRIM(name)) = LOWER(TRIM(?)) LIMIT 1');
+                    $checkStmt->execute([$name]);
+                    $existing = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+                    if ($existing) {
+                        $existingId = (int) $existing['id'];
+                        $updateStmt = $pdo->prepare('UPDATE ingredients SET unit = ?, stock_quantity = stock_quantity + ?, manufacturing_date = COALESCE(?, manufacturing_date), expiration_date = COALESCE(?, expiration_date), deleted_at = NULL, deleted_by = NULL, updated_at = NOW() WHERE id = ?');
+                        $updateStmt->execute([$unit, $stockQuantity, $manufacturingDate ?: null, $expirationDate ?: null, $existingId]);
+                        $imported++;
+                        logAuditEvent($pdo, 'ingredient_imported_sync', 'ingredient', $existingId, [
+                            'name' => $name,
+                            'added_stock' => $stockQuantity,
+                            'unit' => $unit,
+                            'action' => 'updated_existing',
+                        ]);
+                    } else {
+                        $stmt = $pdo->prepare('INSERT INTO ingredients (name, unit, stock_quantity, manufacturing_date, expiration_date) VALUES (?, ?, ?, ?, ?)');
+                        $stmt->execute([$name, $unit, $stockQuantity, $manufacturingDate ?: null, $expirationDate ?: null]);
+                        $newId = (int) $pdo->lastInsertId();
+                        $imported++;
+                        if ($stockQuantity <= 0) {
+                            archiveIngredientIfOutOfStock($pdo, $newId, $_SESSION['admin'] ?? null);
+                        }
+                        logAuditEvent($pdo, 'ingredient_imported_sync', 'ingredient', $newId, [
+                            'name' => $name,
+                            'stock_quantity' => $stockQuantity,
+                            'unit' => $unit,
+                            'action' => 'created_new',
+                        ]);
                     }
                 } catch (Throwable $e) {
                     $importErrors[] = "Line $line: " . $e->getMessage();
@@ -294,7 +326,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $pdo->commit();
-            $_SESSION['inventory_success'] = "Successfully imported $imported ingredients.";
+
+            // Synchronize inventory sync timestamp for menu ingredients module
+            try {
+                $pdo->prepare("INSERT INTO settings (setting_key, setting_value) VALUES ('inventory_last_synced_at', UNIX_TIMESTAMP()) ON DUPLICATE KEY UPDATE setting_value = UNIX_TIMESTAMP()")->execute();
+            } catch (Throwable $e) {}
+            $_SESSION['inventory_sync_broadcast'] = time();
+
+            $_SESSION['inventory_success'] = "Successfully imported $imported ingredients. Menu ingredients module synchronized automatically.";
             header('Location: inventory.php');
             exit;
         } elseif (isset($_POST['edit_ingredient'])) {
@@ -373,7 +412,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $stmt = $pdo->prepare('UPDATE ingredients SET name = ?, unit = ?, stock_quantity = ?, max_stock = ?, unit_cost = ?, manufacturing_date = ?, expiration_date = ? WHERE id = ?');
             $stmt->execute([$name, $unit, $stockQuantity, $maxStock, $unitCost, $manufacturingDate ?: null, $expirationDate ?: null, $ingredientId]);
-            
+
             // Recalculate prices for all menu items using this ingredient
             recalculateMenuItemsUsingIngredient($pdo, $ingredientId);
 
@@ -1243,6 +1282,15 @@ document.addEventListener('DOMContentLoaded', function () {
         input.addEventListener('input', applyInventoryFilters);
     }
     applyInventoryFilters();
+
+    <?php if (!empty($_SESSION['inventory_sync_broadcast'])): unset($_SESSION['inventory_sync_broadcast']); ?>
+    try {
+        localStorage.setItem('kin_inventory_sync', Date.now());
+        if (typeof BroadcastChannel !== 'undefined') {
+            new BroadcastChannel('kin_inventory_channel').postMessage({ action: 'ingredients_updated', timestamp: Date.now() });
+        }
+    } catch (e) {}
+    <?php endif; ?>
 });
 </script>
 

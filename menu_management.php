@@ -913,7 +913,12 @@ Chocolate Milkshake,Beverages,120,yes,Milk:200 ml; Chocolate Syrup:30 ml; Ice Cr
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>Recipe Ingredients</label>
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label class="mb-0">Recipe Ingredients</label>
+                            <span class="badge badge-light text-muted border auto-sync-badge" title="Ingredients automatically sync with inventory imports">
+                                <i class="fa fa-sync-alt text-success mr-1"></i> Auto-synced (<span class="ingredient-count-badge"><?php echo count($ingredients); ?></span> items)
+                            </span>
+                        </div>
                         <div id="addRecipeRows" class="recipe-rows"></div>
                         <button type="button" class="btn btn-sm btn-outline-secondary" onclick="addRecipeRow()">Add ingredient</button>
                         <small class="form-text text-muted">Add ingredients that make up this menu item. Leave blank for simple items.</small>
@@ -1073,7 +1078,99 @@ if (categoryList) {
 }
 
 const categoryData = <?php echo json_encode(array_column($categories, null, 'id')); ?>;
-const ingredientOptions = <?php echo json_encode($ingredients); ?>;
+let ingredientOptions = <?php echo json_encode($ingredients); ?>;
+let lastIngredientSyncTimestamp = 0;
+let isSyncingIngredients = false;
+
+function refreshAllRecipeIngredientSelects() {
+    document.querySelectorAll('select[name="recipe_ingredient_id[]"]').forEach((select) => {
+        const currentVal = select.value;
+        const currentOption = select.options[select.selectedIndex];
+        const currentLabel = currentOption ? currentOption.textContent : '';
+
+        select.innerHTML = '<option value="">-- Select ingredient --</option>' + getIngredientOptionMarkup(currentVal);
+
+        if (currentVal) {
+            select.value = currentVal;
+            if (select.selectedIndex <= 0 && currentLabel) {
+                const opt = document.createElement('option');
+                opt.value = currentVal;
+                opt.textContent = currentLabel;
+                opt.selected = true;
+                select.appendChild(opt);
+            }
+        }
+
+        const labelDiv = select.closest('.recipe-ingredient-wrap')?.querySelector('.selected-ingredient-text');
+        if (labelDiv) {
+            labelDiv.textContent = getIngredientLabelById(select.value) || (select.value ? currentLabel : 'Select an ingredient');
+        }
+    });
+
+    document.querySelectorAll('.ingredient-count-badge').forEach((badge) => {
+        badge.textContent = ingredientOptions.length;
+    });
+}
+
+function syncMenuIngredients(force = false) {
+    if (isSyncingIngredients) return Promise.resolve(false);
+    const now = Date.now();
+    if (!force && (now - lastIngredientSyncTimestamp < 3000)) {
+        return Promise.resolve(false);
+    }
+    isSyncingIngredients = true;
+    return fetch('get_ingredients.php', { credentials: 'same-origin' })
+        .then((res) => res.json())
+        .then((data) => {
+            if (data && data.success && Array.isArray(data.ingredients)) {
+                ingredientOptions = data.ingredients;
+                lastIngredientSyncTimestamp = now;
+                refreshAllRecipeIngredientSelects();
+                return true;
+            }
+            return false;
+        })
+        .catch((err) => {
+            console.warn('Menu ingredient sync fetch failed:', err);
+            return false;
+        })
+        .finally(() => {
+            isSyncingIngredients = false;
+        });
+}
+
+// Auto-sync listeners for imported inventory ingredients
+$(document).ready(function() {
+    $('#addItemModal').on('show.bs.modal', function () {
+        syncMenuIngredients(true);
+    });
+    $('#editItemModal').on('show.bs.modal', function () {
+        syncMenuIngredients(true);
+    });
+
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'kin_inventory_sync') {
+            syncMenuIngredients(true);
+        }
+    });
+
+    if ('BroadcastChannel' in window) {
+        try {
+            const invChannel = new BroadcastChannel('kin_inventory_channel');
+            invChannel.onmessage = function(event) {
+                if (event.data && event.data.type === 'inventory_updated') {
+                    syncMenuIngredients(true);
+                }
+            };
+        } catch (e) {
+            console.debug('BroadcastChannel unavailable');
+        }
+    }
+
+    setInterval(function() {
+        syncMenuIngredients(false);
+    }, 20000);
+});
 
 function downloadMenuTemplate() {
     const csv = [
@@ -1750,7 +1847,12 @@ function editItem(id) {
                         </div>
 
                         <div class="form-group mb-0 mt-3">
-                            <label class="font-weight-bold">Recipe Ingredients</label>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <label class="font-weight-bold mb-0">Recipe Ingredients</label>
+                                <span class="badge badge-light text-muted border auto-sync-badge" title="Ingredients automatically sync with inventory imports">
+                                    <i class="fa fa-sync-alt text-success mr-1"></i> Auto-synced (<span class="ingredient-count-badge">${ingredientOptions.length}</span> items)
+                                </span>
+                            </div>
                             <div id="editRecipeRows" class="mb-2"></div>
                             <button type="button" class="btn btn-sm btn-outline-primary" onclick="addEditRecipeRow()">+ Add Ingredient</button>
                         </div>
