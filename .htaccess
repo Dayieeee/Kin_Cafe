@@ -1,0 +1,79 @@
+# =============================================================================
+#  KIN CAFE — Hostinger Environment Configuration
+#  
+#  INSTRUCTIONS:
+#  1. Fill in your actual Hostinger values below (replace the placeholders).
+#  2. Upload this file to the ROOT of your project on Hostinger via FTP or
+#     the Hostinger File Manager.
+#  3. NEVER share or commit this file to Git — it contains sensitive info.
+#
+#  Where to find your Hostinger DB credentials:
+#  hPanel → Hosting → Manage → Databases → MySQL Databases
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# Database Configuration
+# -----------------------------------------------------------------------------
+
+# Your Hostinger MySQL hostname (usually localhost or a specific hostname)
+# Example: 127.0.0.1  or  srv123.hstgr.io
+# SetEnv KIN_CAFE_DB_HOST     localhost
+
+# MySQL port (Hostinger default is 3306)
+# SetEnv KIN_CAFE_DB_PORT     3306
+
+# The name of your database on Hostinger
+# Example: u123456789_kin_cafe
+# SetEnv KIN_CAFE_DB_NAME     u650122546_KinCafeLiliw
+
+# Your Hostinger database username
+# Example: u123456789_admin
+# SetEnv KIN_CAFE_DB_USER     u650122546_admin
+
+# Your Hostinger database password
+# SetEnv KIN_CAFE_DB_PASSWORD   KinLiliw2026
+
+# -----------------------------------------------------------------------------
+# Timezone
+# -----------------------------------------------------------------------------
+
+# PHP timezone for the application (default: Asia/Manila)
+# Full list: https://www.php.net/manual/en/timezones.php
+SetEnv KIN_CAFE_TIMEZONE    Asia/Manila
+
+
+php_value date.timezone "Asia/Manila"
+
+# -----------------------------------------------------------------------------
+# AI Forecast Microservice (Python)
+# -----------------------------------------------------------------------------
+
+# NOTE: The Python forecast service (run.bat) is a LOCAL-ONLY service.
+# On Hostinger shared hosting, Python background services are NOT supported.
+# If you have a VPS or a separate Python server, set its URL below.
+# Otherwise, leave this commented out — AI forecast features will be disabled.
+#
+# SetEnv KIN_CAFE_FORECAST_SERVICE_URL  http://your-python-server:5000
+
+# -----------------------------------------------------------------------------
+# Security — Block direct access to sensitive files
+# -----------------------------------------------------------------------------
+
+<FilesMatch "\.(sql|log|env|bat|sh|md|gitignore)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Block access to the includes and sql folders directly
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block direct access to /includes/
+    RewriteRule ^includes/ - [F,L]
+
+    # Block direct access to /sql/
+    RewriteRule ^sql/ - [F,L]
+
+    # Block direct access to /backups/
+    RewriteRule ^backups/ - [F,L]
+</IfModule>

@@ -1,0 +1,28 @@
+# Python virtual environment and cache
+python_forecast_service/venv/
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Temporary lock files
+backups/.scheduled-backup.lock
+
+# Temporary scratch scripts & scratch files
+scratch/
+
+# Operating System & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local secrets and environment configuration
+.env*
+
+# Database backups and generated logs
+backups/
+*.log
+
+# Files explicitly excluded from uploads
+DO_NOT_UPLOAD_HERE
