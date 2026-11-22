@@ -413,6 +413,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
             transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
         }
 
+        .login-field input::placeholder {
+            color: var(--ink);
+            opacity: 0.38;
+        }
+
         .login-field .kc-password-wrap {
             position: relative;
         }
@@ -801,7 +806,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
                         <input type="hidden" name="csrf_token" value="<?php echo htmlspecialchars(csrfToken('login')); ?>">
                         <div class="login-field">
                             <label for="username">Username</label>
-                            <input type="text" name="username" id="username" value="<?php echo htmlspecialchars($loginUsername); ?>" required autocomplete="username" placeholder="admin">
+                            <input type="text" name="username" id="username" value="<?php echo htmlspecialchars($loginUsername); ?>" required autocomplete="username" placeholder="Username">
                         </div>
                         <div class="login-field">
                             <label for="password">Password</label>
